@@ -8,6 +8,19 @@ def main():
         team_name, abbr, team_id = dataCollection.getCurrentTeam(player_id)
         print(f"{name} currently plays for the {team_name}({abbr}).")
 
+        while True:
+            answer = input("Would you like current season stats or career stats? Type 0 for season stats or 1 for career stats: ")
+            if answer == str(0):
+                year = dataCollection.getCurrentRegularSeasonDate()
+                dataCollection.getRegularSeasonStats(player_id, year)
+                break
+            elif answer == str(1):
+                dataCollection.getAllStatsByPlayer(player_id)
+                break
+            else:
+                print("Not a 0 or 1. Retry")
+
+
 
 
 if __name__ == "__main__":
