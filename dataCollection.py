@@ -3,29 +3,25 @@ from nba_api.stats.static import players
 from nba_api.stats.static import teams
 from nba_api.stats.endpoints import CommonPlayerInfo
 
-
-
-def getActivePlayers():
+#determines whether inputted name is an active player and returns their player id
+def getID():
+    name = input("Enter the player's full name(Ex: LeBron James): ")
     p = players.get_active_players()
-    return p
-
-def getTeams():
-    t = teams.get_teams()
-    return t
-
-def getID(p, name):
     for _ in p:
-        if name == _['full_name']:
+        if name.lower() == _['full_name'].lower():
             print("Active player!")
-            return _['id']
+            return name, _['id']
     print("Not active.")
-    return None
+    return name, 'N/A'
 
-
-def getCurrentTeam(player_id, t):
+#uses player id to determine current team id
+#loops through list of all nba teams
+#returns player's current team name, abbreviation, and team_id
+def getCurrentTeam(player_id):
     print("Getting current team...")
-    info = CommonPlayerInfo(player_id)
-    df = info.get_data_frames()[0]
+    t = teams.get_teams()
+    info = CommonPlayerInfo(player_id) #list of dataframes
+    df = info.get_data_frames()[0]  # gets first one
     team_id = df.loc[0, 'TEAM_ID']
     for _ in t:
         if team_id == _['id']:
