@@ -1,5 +1,59 @@
-import sqlite3
+import sqlalchemy
+def createTables():
 
-connection = sqlite3.connect("nba_data.db")
+    metadata = sqlalchemy.MetaData()
 
-connection.close()
+
+    seasons = sqlalchemy.Table(
+        'seasons',
+        metadata,
+        sqlalchemy.Column('SEASON_ID', sqlalchemy.String, primary_key=True),
+        sqlalchemy.Column('start', sqlalchemy.Integer),
+        sqlalchemy.Column('end', sqlalchemy.Integer)
+    )
+
+    teams = sqlalchemy.Table(
+        'teams',
+        metadata,
+        sqlalchemy.Column('team_id', sqlalchemy.Integer, primary_key=True),
+        sqlalchemy.Column('abbreviation', sqlalchemy.String),
+        sqlalchemy.Column('full_name', sqlalchemy.String)
+    )
+
+    players = sqlalchemy.Table(
+        'players',
+        metadata,
+        sqlalchemy.Column('player_id', sqlalchemy.Integer, primary_key=True),
+        sqlalchemy.Column('full_name', sqlalchemy.String),
+        sqlalchemy.Column('team_id', sqlalchemy.Integer, sqlalchemy.ForeignKey('teams.team_id'))
+    )
+
+    game_logs = sqlalchemy.Table(
+        'game_logs',
+        metadata,
+        sqlalchemy.Column('Game_ID', sqlalchemy.String, primary_key=True),
+        sqlalchemy.Column('player_id', sqlalchemy.Integer, sqlalchemy.ForeignKey('players.player_id')),
+        sqlalchemy.Column('SEASON_ID', sqlalchemy.String, sqlalchemy.ForeignKey('seasons.SEASON_ID')),
+        sqlalchemy.Column('GAME_DATE', sqlalchemy.String),
+        sqlalchemy.Column('MATCHUP', sqlalchemy.String),
+        sqlalchemy.Column('PTS', sqlalchemy.Integer),
+        sqlalchemy.Column('AST', sqlalchemy.Integer),
+        sqlalchemy.Column('REB', sqlalchemy.Integer),
+        sqlalchemy.Column('STL', sqlalchemy.Integer),
+        sqlalchemy.Column('BLK', sqlalchemy.Integer),
+        sqlalchemy.Column('TOV', sqlalchemy.Integer),
+        sqlalchemy.Column('FG3M', sqlalchemy.Integer),
+        sqlalchemy.Column('PR', sqlalchemy.Integer),
+        sqlalchemy.Column('PA', sqlalchemy.Integer),
+        sqlalchemy.Column('PRA', sqlalchemy.Integer),
+        sqlalchemy.Column('RA', sqlalchemy.Integer),
+        sqlalchemy.Column('BS', sqlalchemy.Integer),
+        sqlalchemy.Column('F', sqlalchemy.Float),
+        sqlalchemy.Column('DD', sqlalchemy.Boolean),
+        sqlalchemy.Column('TD', sqlalchemy.Boolean),
+        sqlalchemy.Column('team_id', sqlalchemy.Integer, sqlalchemy.ForeignKey('teams.team_id')),
+        sqlalchemy.Column('opp_team_id', sqlalchemy.Integer, sqlalchemy.ForeignKey('teams.team_id'))
+    )
+
+    engine = sqlalchemy.create_engine('sqlite:///nba_stats.db')
+    metadata.create_all(engine)

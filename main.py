@@ -1,7 +1,9 @@
 import dataCollection
 import dataVisualization
+import dataStoring
 
 def main():
+    dataStoring.createTables()
     name, player_id = dataCollection.getID()
     if player_id == 'N/A':
         pass
