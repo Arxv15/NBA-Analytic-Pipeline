@@ -16,13 +16,13 @@ def main():
                 df = dataCollection.getRegularSeasonStats(player_id, year)
                 stat, line, category, opponent = dataCollection.getBettingInfo(df)
                 print(stat)
-                dataVisualization.plot(stat, line, category, opponent)
+                dataVisualization.barPlot(stat, line, category, opponent)
                 break
             elif answer == str(1):
                 df = dataCollection.getAllStatsByPlayer(player_id)
                 stat, line, category, opponent = dataCollection.getBettingInfo(df)
                 print(stat)
-                dataVisualization.plot(stat, line, category, opponent)
+                dataVisualization.scatterPlot(stat, line, category)
                 break
             else:
                 print("Not a 0 or 1. Retry.")
