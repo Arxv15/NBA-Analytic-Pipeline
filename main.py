@@ -1,6 +1,10 @@
+import dataCollection
+
 def main():
-    first_name, last_name = input("Enter the player's full name(Ex: LeBron James): ").split()
-    print(first_name, last_name)
+    name = input("Enter the player's full name(Ex: LeBron James): ")
+    active_players = dataCollection.getActivePlayers()
+    teams = dataCollection.getTeams()
+    print(name, active_players, teams)
 
 
 if __name__ == "__main__":
