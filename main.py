@@ -1,4 +1,5 @@
 import dataCollection
+import dataVisualization
 
 def main():
     name, player_id = dataCollection.getID()
@@ -12,13 +13,19 @@ def main():
             answer = input("Would you like current season stats or career stats? Type 0 for season stats or 1 for career stats: ")
             if answer == str(0):
                 year = dataCollection.getCurrentRegularSeasonDate()
-                dataCollection.getRegularSeasonStats(player_id, year)
+                df = dataCollection.getRegularSeasonStats(player_id, year)
+                stat, line, category = dataCollection.getBettingInfo(df)
+                print(stat)
+                dataVisualization.plot(stat, line, category)
                 break
             elif answer == str(1):
-                dataCollection.getAllStatsByPlayer(player_id)
+                df = dataCollection.getAllStatsByPlayer(player_id)
+                stat, line, category = dataCollection.getBettingInfo(df)
+                print(stat)
+                dataVisualization.plot(stat, line, category)
                 break
             else:
-                print("Not a 0 or 1. Retry")
+                print("Not a 0 or 1. Retry.")
 
 
 

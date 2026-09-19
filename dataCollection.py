@@ -89,6 +89,127 @@ def getAllStatsByPlayer(player_id):
     print(full_df)
     return full_df
 
+#return column filled with chosen betting stat along with the sportsbook betting line
+def getBettingInfo(df):
+    #example stats: PTS, REB, AST, 3PM, BLK, STL, TOV, Special(PR, PA, PRA, RA, BS, Fantasy score, DD, TD)
+    stats = ["PTS", "REB", "AST", "STL", "BLK", "3PM", "TOV", "PR", "PA", "PRA", "RA", "BS", "F", "DD", "TD"]
+    while True:
+        stat = input("What stat will you be betting?\n"
+        "PTS: Points\n"
+        "REB: Rebounds\n"
+        "AST: Assists\n"
+        "STL: Steals\n"
+        "BLK: Blocks\n"
+        "3PM: 3 pointers made\n"
+        "TOV: Turnovers\n"
+        "PR: Points + Rebounds\n"
+        "PA: Points + Assists\n" \
+        "PRA: Points + Rebounds + Assists\n"
+        "RA: Rebounds + Assists\n"
+        "BS: Blocks + Steals\n"
+        "F: Fantasy Score\n"
+        "DD: Double Double\n"
+        "TD: Triple Double\n"
+        "Enter stat:  ")
+
+        if stat.upper() in stats:
+            print("Calculating...")
+            if stat.upper() in stats[0:7]:
+                while True:
+                    line = input("Enter a betting line as a float point number(Ex: 20.0): ")
+                    try:
+                        line = float(line)
+                        print(f"Your betting line is {line} {stat.upper()}.")
+                        return df[stat.upper()], line, stat.upper()
+                    except ValueError:
+                        print("Invalid betting line. Retry.")
+            elif stat.upper() == 'PR':
+                while True:
+                    line = input("Enter a betting line as a float point number(Ex: 20.0): ")
+                    try:
+                        line = float(line)
+                        print(f"Your betting line is {line} {stat.upper()}.")
+                        return df['PTS'] + df['REB'], line, stat.upper()
+                    except ValueError:
+                        print("Invalid betting line. Retry.")
+            elif stat.upper() == 'PA':
+                while True:
+                    line = input("Enter a betting line as a float point number(Ex: 20.0): ")
+                    try:
+                        line = float(line)
+                        print(f"Your betting line is {line} {stat.upper()}.")
+                        return df['PTS'] + df['AST'], line, stat.upper()
+                    except ValueError:
+                        print("Invalid betting line. Retry.")
+            elif stat.upper() == 'PRA':
+                while True:
+                    line = input("Enter a betting line as a float point number(Ex: 20.0): ")
+                    try:
+                        line = float(line)
+                        print(f"Your betting line is {line} {stat.upper()}.")
+                        return df['PTS'] + df['REB'] + df['AST'], line, stat.upper()
+                    except ValueError:
+                        print("Invalid betting line. Retry.")
+            elif stat.upper() == 'RA':
+                while True:
+                    line = input("Enter a betting line as a float point number(Ex: 20.0): ")
+                    try:
+                        line = float(line)
+                        print(f"Your betting line is {line} {stat.upper()}.")
+                        return df['REB'] + df['AST'], line, stat.upper()
+                    except ValueError:
+                        print("Invalid betting line. Retry.")
+            elif stat.upper() == 'BS':
+                while True:
+                    line = input("Enter a betting line as a float point number(Ex: 20.0): ")
+                    try:
+                        line = float(line)
+                        print(f"Your betting line is {line} {stat.upper()}.")
+                        return df['BLK'] + df['STL'], line, stat.upper()
+                    except ValueError:
+                        print("Invalid betting line. Retry.")
+            elif stat.upper() == 'F':
+                #uses prize picks fantasy scoring
+                while True:
+                    line = input("Enter a betting line as a float point number(Ex: 20.0): ")
+                    try:
+                        line = float(line)
+                        print(f"Your betting line is {line} {stat.upper()}.")
+                        return (
+                                        df['PTS'] * 1 +
+                                        df['REB'] * 1.2 +
+                                        df['AST'] * 1.5 +
+                                        df['BLK'] * 3 +
+                                        df['STL'] * 3 +
+                                        df['TOV'] * -1
+                                        ), line, stat.upper()
+                    except ValueError:
+                        print("Invalid betting line. Retry.")
+            elif stat.upper() == 'DD':
+                while True:
+                    line = input("Enter a betting line as a float point number(Ex: 20.0): ")
+                    try:
+                        line = float(line)
+                        print(f"Your betting line is {line} {stat.upper()}.")
+                        count = (df[stats[0:5]] >= 10).sum(axis=1)
+                        #axis=1 goes across columns
+                        return count >= 2, line, stat.upper()
+                    except ValueError:
+                        print("Invalid betting line. Retry.")
+            elif stat.upper() == 'TD':
+                while True:
+                    line = input("Enter a betting line as a float point number(Ex: 20.0): ")
+                    try:
+                        line = float(line)
+                        print(f"Your betting line is {line} {stat.upper()}.")
+                        count = (df[stats[0:5]] >= 10).sum(axis=1)
+                        return count >= 3, line, stat.upper()
+                    except ValueError:
+                        print("Invalid betting line. Retry")
+
+        else:
+            print("You did not enter an available stat. Retry.")
+
 
 
 
