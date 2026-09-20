@@ -7,6 +7,7 @@ def main():
     dataStoring.populateSeasons()
     dataStoring.populateTeams()
     dataStoring.populatePlayers()
+    dataStoring.createPlayerTeamTable()
     #name, player_id = dataCollection.getID()
     #if player_id == 'N/A':
         #pass

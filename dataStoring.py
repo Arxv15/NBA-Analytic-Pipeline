@@ -91,9 +91,10 @@ def populateTeams():
 
 def populatePlayers():
     active_players = dataCollection.players.get_active_players()
+    teams = dataCollection.teams.get_teams()
     with engine.connect() as connect:
         for _ in active_players:
-            result = dataCollection.getID()
+            result = dataCollection.getCurrentTeam(_['id'], teams)
             if result is None:
                 team_id = None
             else:
@@ -104,4 +105,15 @@ def populatePlayers():
                 team_id = team_id
             ).prefix_with("OR IGNORE")
             connect.execute(statement)
+        connect.commit()
+
+
+def createPlayerTeamTable():
+    with engine.connect() as connect:
+        connect.execute(sqlalchemy.text("""
+            CREATE TABLE playerTeam AS
+            SELECT players.player_id, players.full_name, teams.team_id, teams.full_name AS team_name, teams.abbreviation
+            FROM players
+            JOIN teams ON players.team_id = teams.team_id
+        """))
         connect.commit()

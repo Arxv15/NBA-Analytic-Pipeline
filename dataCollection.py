@@ -28,15 +28,14 @@ def getID():
 #uses player id to determine current team id
 #loops through list of all nba teams
 #returns player's current team name, abbreviation, and team_id
-def getCurrentTeam(player_id):
+def getCurrentTeam(player_id, teams):
     print("Getting current team...")
-    t = teams.get_teams()
-    time.sleep(1)
+    time.sleep(0.5)
     info = CommonPlayerInfo(player_id, timeout=30) #list of dataframes
-    time.sleep(1)
+    time.sleep(0.5)
     df = info.get_data_frames()[0]  # gets first one
     team_id = int(df.loc[0, 'TEAM_ID'])
-    for _ in t:
+    for _ in teams:
         if team_id == _['id']:
             print("Found Team!")
             return _['full_name'], _['abbreviation'], team_id
@@ -77,6 +76,7 @@ def getRegularSeasonStats(player_id, year):
 #gets every seeason the player has been in the NBA for
 #loops over every seasons and returns data frame with all stats
 def getAllStatsByPlayer(player_id):
+    seasons_list = []
     career = playercareerstats.PlayerCareerStats(player_id, timeout=30)
     time.sleep(1)
     career_df = career.get_data_frames()[0]
@@ -86,7 +86,6 @@ def getAllStatsByPlayer(player_id):
         stats_df = getRegularSeasonStats(player_id, _)
         full_df = pd.concat([stats_df, full_df])
         time.sleep(1)
-    print(full_df)
     return full_df
 
 #return column filled with chosen betting stat along with the sportsbook betting line
@@ -125,13 +124,13 @@ def getBettingInfo(df):
                         print("Invalid betting line. Retry.")
             elif stat[0] == "3" and stat[1:].upper() == "PM":
                 while True:
-                                    line = input("Enter a betting line as a float point number(Ex: 20.0): ")
-                                    try:
-                                        line = float(line)
-                                        print(f"Your betting line is {line} {stat[0]}{stat[1:0].upper()}.")
-                                        return df['FG3M'], line, "3PM", df['MATCHUP']
-                                    except ValueError:
-                                        print("Invalid betting line. Retry.")
+                        line = input("Enter a betting line as a float point number(Ex: 20.0): ")
+                        try:
+                            line = float(line)
+                            print(f"Your betting line is {line} {stat[0]}{stat[1:0].upper()}.")
+                            return df['FG3M'], line, "3PM", df['MATCHUP']
+                        except ValueError:
+                            print("Invalid betting line. Retry.")
             elif stat.upper() == 'PR':
                 while True:
                     line = input("Enter a betting line as a float point number(Ex: 20.0): ")
