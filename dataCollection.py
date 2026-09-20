@@ -35,7 +35,7 @@ def getCurrentTeam(player_id):
     info = CommonPlayerInfo(player_id, timeout=30) #list of dataframes
     time.sleep(1)
     df = info.get_data_frames()[0]  # gets first one
-    team_id = df.loc[0, 'TEAM_ID']
+    team_id = int(df.loc[0, 'TEAM_ID'])
     for _ in t:
         if team_id == _['id']:
             print("Found Team!")
