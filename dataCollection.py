@@ -14,6 +14,17 @@ import time
 #had to add sleeps after API calls as it kept giving errors
 
 
+def getID():
+    name = input("Enter the player's full name(Ex: LeBron James): ")
+    p = players.get_active_players()
+    time.sleep(1)
+    for _ in p:
+        if name.lower() == _['full_name'].lower():
+            print("Active player!")
+            return name, _['id']
+    print("Not active.")
+    return name, 'N/A'
+
 #uses player id to determine current team id
 #loops through list of all nba teams
 #returns player's current team name, abbreviation, and team_id
