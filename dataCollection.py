@@ -13,34 +13,28 @@ import datetime
 import time
 #had to add sleeps after API calls as it kept giving errors
 
-#determines whether inputted name is an active player and returns their player id
-def getID():
-    name = input("Enter the player's full name(Ex: LeBron James): ")
-    p = players.get_active_players()
-    time.sleep(1)
-    for _ in p:
-        if name.lower() == _['full_name'].lower():
-            print("Active player!")
-            return name, _['id']
-    print("Not active.")
-    return name, 'N/A'
 
 #uses player id to determine current team id
 #loops through list of all nba teams
 #returns player's current team name, abbreviation, and team_id
 def getCurrentTeam(player_id, teams):
     print("Getting current team...")
+    info = CommonPlayerInfo(player_id, timeout=30)
     time.sleep(0.5)
-    info = CommonPlayerInfo(player_id, timeout=30) #list of dataframes
-    time.sleep(0.5)
-    df = info.get_data_frames()[0]  # gets first one
+    df = info.get_data_frames()[0]
     team_id = int(df.loc[0, 'TEAM_ID'])
+
+    try:
+        from_year = int(df.loc[0, 'FROM_YEAR'])
+    except (TypeError, ValueError):
+        from_year = None
+
     for _ in teams:
         if team_id == _['id']:
             print("Found Team!")
-            return _['full_name'], _['abbreviation'], team_id
+            return _['full_name'], _['abbreviation'], team_id, from_year
     print("Not currently on team.")
-    return None
+    return None, None, None, from_year
 
 #returns the current NBA season in date form
 def getCurrentRegularSeasonDate():
@@ -63,12 +57,13 @@ def getCurrentRegularSeasonDate():
     print(f"The current regular season is {start}-{end}.")
     return f"{start}-{end}"
 
+
+
 #returns the regular season stats for specific year
 def getRegularSeasonStats(player_id, year):
     log = playergamelog.PlayerGameLog(player_id, year, 'Regular Season', timeout=30)
     df = log.get_data_frames()[0]
-    df.drop(columns = ['VIDEO_AVAILABLE'])
-    print(df)
+    df = df.drop(columns=['VIDEO_AVAILABLE'])
     return df
     
 
@@ -76,16 +71,15 @@ def getRegularSeasonStats(player_id, year):
 #gets every seeason the player has been in the NBA for
 #loops over every seasons and returns data frame with all stats
 def getAllStatsByPlayer(player_id):
-    seasons_list = []
     career = playercareerstats.PlayerCareerStats(player_id, timeout=30)
-    time.sleep(1)
+    time.sleep(0.5)
     career_df = career.get_data_frames()[0]
     seasons = career_df['SEASON_ID'].tolist()
     full_df = pd.DataFrame()
     for _ in seasons:
         stats_df = getRegularSeasonStats(player_id, _)
         full_df = pd.concat([stats_df, full_df])
-        time.sleep(1)
+        time.sleep(0.5)
     return full_df
 
 #return column filled with chosen betting stat along with the sportsbook betting line

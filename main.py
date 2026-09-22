@@ -3,11 +3,13 @@ import dataVisualization
 import dataStoring
 
 def main():
-    dataStoring.createTables()
-    dataStoring.populateSeasons()
-    dataStoring.populateTeams()
-    dataStoring.populatePlayers()
-    dataStoring.createPlayerTeamTable()
+    #dataStoring.createTables()
+    #dataStoring.populateSeasons()
+    #dataStoring.populateTeams()
+    #dataStoring.populatePlayers()
+    #dataStoring.createPlayerTeamTable()
+    dataStoring.populateGameLogs()
+    
     #name, player_id = dataCollection.getID()
     #if player_id == 'N/A':
         #pass
