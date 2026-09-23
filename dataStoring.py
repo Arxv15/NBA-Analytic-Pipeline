@@ -1,6 +1,7 @@
 import sqlalchemy
 import dataCollection
 import time
+import pandas as pd
 
 
 metadata = sqlalchemy.MetaData()
@@ -56,8 +57,10 @@ game_logs = sqlalchemy.Table(
         sqlalchemy.Column('TD', sqlalchemy.Boolean),
         sqlalchemy.Column('team_id', sqlalchemy.Integer, sqlalchemy.ForeignKey('teams.team_id')),
         sqlalchemy.Column('opp_team_id', sqlalchemy.Integer, sqlalchemy.ForeignKey('teams.team_id')),
-        sqlalchemy.PrimaryKeyConstraint('Game_ID', 'player_id', name='pk_game_logs')
+        sqlalchemy.PrimaryKeyConstraint('Game_ID', 'player_id', name='ck_game_logs'), #players could share game id's so composite key needed
     )
+
+sqlalchemy.Index('index_player_id', game_logs.c.player_id) # an index seperate from primary key to make queries easier when dealing with player_id
 
 
 def createTables():
@@ -104,45 +107,47 @@ def populatePlayers():
             else:
                 team_name, abbr, team_id, from_year = result
             statement = sqlalchemy.insert(players).values(
-                player_id = _['id'],
-                full_name = _['full_name'],
-                team_id = team_id,
-                from_year = from_year
-            ).prefix_with("OR IGNORE")
+                player_id=_['id'],
+                full_name=_['full_name'],
+                team_id=team_id,
+                from_year=from_year
+            ).on_conflict_do_update(
+                index_elements=['player_id'],
+                set_=dict(team_id=team_id, from_year=from_year) #if inserting player_id that exists, only update team_id and from_year leaving name untouched
+            )
             connect.execute(statement)
         connect.commit()
 
-
 def createPlayerTeamTable():
     with engine.connect() as connect:
+        connect.execute(sqlalchemy.text("DROP TABLE IF EXISTS playerTeam")) #remakes entire table if it exists
         connect.execute(sqlalchemy.text("""
-            CREATE TABLE IF NOT EXISTS playerTeam AS
+            CREATE TABLE playerTeam AS
             SELECT players.player_id, players.full_name, players.from_year, teams.team_id, teams.full_name AS team_name, teams.abbreviation
             FROM players
             JOIN teams ON players.team_id = teams.team_id
         """))
         connect.commit()
 
-
 def populateGameLogs():
     active_players = dataCollection.players.get_active_players()
     teams_list = dataCollection.teams.get_teams()
-    abbr_to_team_id = {t['abbreviation']: t['id'] for t in teams_list}
+    team_dict = {t['abbreviation']: t['id'] for t in teams_list} # dictionary where key is abbr and value is team_id for every team
 
     with engine.connect() as connect:
         rows = connect.execute(
         sqlalchemy.select(players.c.player_id, players.c.from_year)
         ).fetchall()
-        from_year_map = {r.player_id: r.from_year for r in rows}
+        player_dict = {r.player_id: r.from_year for r in rows} # dictionary where for each row, get the player_id as key and year they joined the league as the pair
 
         current_season = dataCollection.getCurrentRegularSeasonDate()
         end_year = int(current_season.split('-')[0])
 
-        for player in active_players:
+        for player in active_players: #loops over every active player
             player_id = player['id']
-            start_year = from_year_map.get(player_id) or 2003
+            start_year = player_dict.get(player_id) or 2003 #gets the year they joined the league or just uses 2003 as default as that when Lebron joined
 
-            for year in range(start_year, end_year + 1):
+            for year in range(start_year, end_year + 1): #second loop that goes through every year since the player joined the league until the current date
                 season_str = f"{year}-{str(year + 1)[2:]}"
 
                 try:
@@ -153,8 +158,9 @@ def populateGameLogs():
                 time.sleep(0.5)
 
                 if df.empty:
-                    continue
+                    continue # if empty data frame(didn't play) then skip below actions
 
+                # columns in game_logs
                 df['PR'] = df['PTS'] + df['REB']
                 df['PA'] = df['PTS'] + df['AST']
                 df['PRA'] = df['PTS'] + df['REB'] + df['AST']
@@ -174,7 +180,7 @@ def populateGameLogs():
                 df['DD'] = double_count >= 2
                 df['TD'] = double_count >= 3
 
-                for _, row in df.iterrows():
+                for _, row in df.iterrows(): #third loop that goes row by row through the df that second loop gives
                     matchup = row['MATCHUP']
                     team_abbr = matchup.split(" ")[0]
                     if " vs. " in matchup:
@@ -182,8 +188,8 @@ def populateGameLogs():
                     else:
                         opp_abbr = matchup.split("@ ")[-1]
 
-                    team_id = abbr_to_team_id.get(team_abbr)
-                    opp_team_id = abbr_to_team_id.get(opp_abbr)
+                    team_id = team_dict.get(team_abbr)
+                    opp_team_id = team_dict.get(opp_abbr)
 
                     statement = sqlalchemy.insert(game_logs).values(
                         Game_ID=row['Game_ID'],
@@ -212,3 +218,55 @@ def populateGameLogs():
                     connect.execute(statement)
 
                 connect.commit()
+
+
+def getAllStatsByPlayerFromDB(player_id):
+    with engine.connect() as connect:
+        statement = sqlalchemy.select(game_logs).where(game_logs.c.player_id == player_id)
+        result = connect.execute(statement) # result object
+        df = pd.DataFrame(result.fetchall(), columns=result.keys()) #fetch all gets the matching rows and keys gets the columns
+    return df
+
+def getRegularSeasonStatsFromDB(player_id, season_str):
+    with engine.connect() as connect:
+        statement = sqlalchemy.select(game_logs).where(
+            (game_logs.c.player_id == player_id) &
+            (game_logs.c.SEASON_ID == season_str)
+        )
+        result = connect.execute(statement)
+        df = pd.DataFrame(result.fetchall(), columns=result.keys())
+    return df
+
+
+def getSpecificOpponent(player_id, opp_team_id, season_str = None):
+    if season_str == None:
+        with engine.connect() as connect:
+            statement = sqlalchemy.select(game_logs).where(
+                (game_logs.c.player_id == player_id) &
+                (game_logs.c.opp_team_id == opp_team_id)
+            )
+            result = connect.execute(statement)
+            df = pd.DataFrame(result.fetchall(), columns = result.keys())
+        return df
+    else:
+        with engine.connect() as connect:
+            statement = sqlalchemy.select(game_logs).where(
+                (game_logs.c.player_id == player_id) &
+                (game_logs.c.opp_team_id == opp_team_id) &
+                (game_logs.c.SEASON_ID == season_str)
+            )
+            result = connect.execute(statement)
+            df = pd.DataFrame(result.fetchall(), columns = result.keys())
+        return df
+
+def getTeam_id(abbr):
+    with engine.connect() as connect:
+        statement = sqlalchemy.select(teams).where(
+            (teams.c.abbreviation == abbr)
+        )
+        result = connect.execute(statement)
+        df = pd.DataFrame(result.fetchall(), columns = result.keys())
+        opp = int(df['team_id'].iloc[0])
+    return opp
+    
+    

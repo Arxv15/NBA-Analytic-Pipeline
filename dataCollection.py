@@ -4,7 +4,6 @@ pd.set_option('display.max_columns', None)
 pd.set_option('display.width', None)
 
 from nba_api.stats.static import players
-from nba_api.stats.static import teams
 from nba_api.stats.endpoints import CommonPlayerInfo
 from nba_api.stats.endpoints import playercareerstats
 from nba_api.stats.endpoints import playergamelog
@@ -142,7 +141,7 @@ def getBettingInfo(df):
                     try:
                         line = float(line)
                         print(f"Your betting line is {line} {stat.upper()}.")
-                        return df['PTS'] + df['REB'], line, stat.upper(), df['MATCHUP']
+                        return df['PR'], line, stat.upper(), df['MATCHUP']
                     except ValueError:
                         print("Invalid betting line. Retry.")
             elif stat.upper() == 'PA':
@@ -151,7 +150,7 @@ def getBettingInfo(df):
                     try:
                         line = float(line)
                         print(f"Your betting line is {line} {stat.upper()}.")
-                        return df['PTS'] + df['AST'], line, stat.upper(), df['MATCHUP']
+                        return df['PA'], line, stat.upper(), df['MATCHUP']
                     except ValueError:
                         print("Invalid betting line. Retry.")
             elif stat.upper() == 'PRA':
@@ -160,7 +159,7 @@ def getBettingInfo(df):
                     try:
                         line = float(line)
                         print(f"Your betting line is {line} {stat.upper()}.")
-                        return df['PTS'] + df['REB'] + df['AST'], line, stat.upper(), df['MATCHUP']
+                        return df['PRA'], line, stat.upper(), df['MATCHUP']
                     except ValueError:
                         print("Invalid betting line. Retry.")
             elif stat.upper() == 'RA':
@@ -169,7 +168,7 @@ def getBettingInfo(df):
                     try:
                         line = float(line)
                         print(f"Your betting line is {line} {stat.upper()}.")
-                        return df['REB'] + df['AST'], line, stat.upper(), df['MATCHUP']
+                        return df['RA'], line, stat.upper(), df['MATCHUP']
                     except ValueError:
                         print("Invalid betting line. Retry.")
             elif stat.upper() == 'BS':
@@ -178,7 +177,7 @@ def getBettingInfo(df):
                     try:
                         line = float(line)
                         print(f"Your betting line is {line} {stat.upper()}.")
-                        return df['BLK'] + df['STL'], line, stat.upper(), df['MATCHUP']
+                        return df['BS'], line, stat.upper(), df['MATCHUP']
                     except ValueError:
                         print("Invalid betting line. Retry.")
             elif stat.upper() == 'F':
@@ -188,14 +187,7 @@ def getBettingInfo(df):
                     try:
                         line = float(line)
                         print(f"Your betting line is {line} {stat.upper()}.")
-                        return (
-                                        df['PTS'] * 1 +
-                                        df['REB'] * 1.2 +
-                                        df['AST'] * 1.5 +
-                                        df['BLK'] * 3 +
-                                        df['STL'] * 3 +
-                                        df['TOV'] * -1
-                                        ), line, stat.upper(), df['MATCHUP']
+                        return df['F'], line, stat.upper(), df['MATCHUP']
                     except ValueError:
                         print("Invalid betting line. Retry.")
             elif stat.upper() == 'DD':
@@ -204,9 +196,7 @@ def getBettingInfo(df):
                     try:
                         line = float(line)
                         print(f"Your betting line is {line} {stat.upper()}.")
-                        count = (df[stats[0:5]] >= 10).sum(axis=1)
-                        #axis=1 goes across columns
-                        return count >= 2, line, stat.upper(), df['MATCHUP']
+                        return df['DD'], line, stat.upper(), df['MATCHUP']
                     except ValueError:
                         print("Invalid betting line. Retry.")
             elif stat.upper() == 'TD':
@@ -215,8 +205,7 @@ def getBettingInfo(df):
                     try:
                         line = float(line)
                         print(f"Your betting line is {line} {stat.upper()}.")
-                        count = (df[stats[0:5]] >= 10).sum(axis=1)
-                        return count >= 3, line, stat.upper(), df['MATCHUP']
+                        return df['TD'], line, stat.upper(), df['MATCHUP']
                     except ValueError:
                         print("Invalid betting line. Retry")
 
