@@ -32,7 +32,7 @@ def main():
                         stat, line, category, opponent = dataCollection.getBettingInfo(df)
                         dataVisualization.barPlot(stat, line, category, opponent)
                         break
-                    elif str(0):
+                    elif specific_answer == str(0):
 
                         abbr = input("Enter the specific opponent with their abbreviation. (Ex: NYK or LAL): ")
                         opp = dataStoring.getTeam_id(abbr)
@@ -52,7 +52,7 @@ def main():
                             stat, line, category, opponent = dataCollection.getBettingInfo(df)
                             dataVisualization.scatterPlot(stat, line, category)
                             break
-                        elif str(0):
+                        elif specific_answer == str(0):
                             opp = input("Enter the specific opponent with their abbreviation. (Ex: NYK or LAL): ")
                             opp = dataStoring.getTeam_id(opp)
                             df = dataStoring.getSpecificOpponent(player_id, opp, season_str = None)
@@ -64,6 +64,7 @@ def main():
                         
             else:
                 print("Not a 0 or 1. Retry.")
+                continue
             break
 
 

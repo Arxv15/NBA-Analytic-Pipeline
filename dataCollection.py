@@ -3,7 +3,7 @@ pd.set_option('display.max_rows', None)
 pd.set_option('display.max_columns', None)
 pd.set_option('display.width', None)
 
-from nba_api.stats.static import players
+from nba_api.stats.static import players, teams
 from nba_api.stats.endpoints import CommonPlayerInfo
 from nba_api.stats.endpoints import playercareerstats
 from nba_api.stats.endpoints import playergamelog
@@ -131,7 +131,7 @@ def getBettingInfo(df):
                         line = input("Enter a betting line as a float point number(Ex: 20.0): ")
                         try:
                             line = float(line)
-                            print(f"Your betting line is {line} {stat[0]}{stat[1:0].upper()}.")
+                            print(f"Your betting line is {line} {stat.upper()}.")
                             return df['FG3M'], line, "3PM", df['MATCHUP']
                         except ValueError:
                             print("Invalid betting line. Retry.")

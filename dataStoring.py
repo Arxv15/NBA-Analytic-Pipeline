@@ -1,11 +1,14 @@
 import sqlalchemy
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+from pathlib import Path
 import dataCollection
 import time
 import pandas as pd
 
 
 metadata = sqlalchemy.MetaData()
-engine = sqlalchemy.create_engine('sqlite:///nba_stats.db')
+DB_PATH = Path(__file__).parent / 'nba_stats.db'
+engine = sqlalchemy.create_engine(f'sqlite:///{DB_PATH}')
 
 seasons = sqlalchemy.Table(
         'seasons',
@@ -106,7 +109,7 @@ def populatePlayers():
                 from_year = None
             else:
                 team_name, abbr, team_id, from_year = result
-            statement = sqlalchemy.insert(players).values(
+            statement = sqlite_insert(players).values(
                 player_id=_['id'],
                 full_name=_['full_name'],
                 team_id=team_id,

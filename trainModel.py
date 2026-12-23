@@ -3,7 +3,10 @@ import pandas as pd
 import numpy as np
 from xgboost import XGBClassifier
 from sklearn.metrics import accuracy_score
+from pathlib import Path
 
+
+DB_PATH = Path(__file__).parent / 'nba_stats.db'
 stats = ["PTS", "REB", "AST", "STL", "BLK", "TOV", "FG3M", "PRA", "PR", "PA", "RA", "BS", "DD", "TD", "F"]
 binary_stats = ["DD", "TD"]
 
@@ -17,7 +20,7 @@ composite_stats = ["PRA", "PR", "PA", "RA", 'BS', 'F']
 
 
 def load():
-    connection = sqlite3.connect('C:\\Users\\Redd\\NBA\\nba_stats.db')
+    connection = sqlite3.connect(DB_PATH)
     df = pd.read_sql_query("SELECT * FROM game_logs", connection)
     connection.close()
     load_df = df.copy()
