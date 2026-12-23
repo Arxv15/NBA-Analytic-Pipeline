@@ -24,7 +24,7 @@ def load():
     df = pd.read_sql_query("SELECT * FROM game_logs", connection)
     connection.close()
     load_df = df.copy()
-    load_df['GAME_DATE'] = pd.to_datetime(load_df['GAME_DATE']) #converts from string to usable datetime
+    load_df['GAME_DATE'] = pd.to_datetime(load_df['GAME_DATE'], format='%b %d, %Y') #Apr 21, 2021
     load_df['SEASON'] = load_df['SEASON_ID'].str[:4].astype(int) # turns year into int
     load_df['HOME'] = load_df['MATCHUP'].str.contains('vs.').astype(int) # home game is 1 and away is 0
     load_df = load_df.sort_values(['player_id', 'GAME_DATE']).reset_index(drop = True) # when sorting indexes are scrambled so drop and create new ones
@@ -51,13 +51,14 @@ def player_averages(df, stats):
             .reset_index(level=0, drop=True) #removes stacked index
         )
 
+            averages_df["season_shift"] = averages_df.groupby(["player_id", "SEASON"])[s].shift(1) #same shift but restarts every season
         averages_df[f"{s}_avg_season"] = (
-            averages_df.groupby("player_id")["shift"]
+            averages_df.groupby(["player_id", "SEASON"])["season_shift"]
             .expanding(min_periods=1) #takes the average of all rows with one as the minimum
             .mean()
-            .reset_index(level=0, drop=True)
+            .reset_index(level=[0, 1], drop=True) #two levels because we grouped by two columns
         )
-        averages_df = averages_df.drop(columns=["shift"])
+        averages_df = averages_df.drop(columns=["shift", "season_shift"])
     return averages_df
 
 
@@ -66,20 +67,26 @@ def opponent_averages(df, stats):
     opponent_averages_df = df.copy()
     opponent_averages_df = opponent_averages_df.sort_values("GAME_DATE").reset_index(drop=True)
 
-    for s in stats:
-            name = f"opp_allowed_{s}_avg"
-            shift = opponent_averages_df.groupby("opp_team_id")[s].shift(1)
-            opponent_averages_df["shift"] = shift
-            opponent_averages_df[name] = (
-                opponent_averages_df.groupby("opp_team_id")["shift"]
-                .expanding(min_periods=5) #needs minimum of 5 rows
-                .mean()
-                .reset_index(level=0, drop=True)
-            )
-            opponent_averages_df = opponent_averages_df.drop(columns=["shift"])
+    #one row per game for each opponent, holding what the average player did against them
+    games = opponent_averages_df.groupby(["opp_team_id", "SEASON", "GAME_DATE"])[stats].mean().reset_index()
 
-            league_avg = opponent_averages_df[s].shift(1).expanding(min_periods=1).mean() #because minimum is 5, if there aren't 5 rows, a league average is calculated
-            opponent_averages_df[name] = opponent_averages_df[name].fillna(league_avg)
+    for s in stats:
+        name = f"opp_allowed_{s}_avg"
+        games["shift"] = games.groupby(["opp_team_id", "SEASON"])[s].shift(1) #shifts one full game, not one player
+        games[name] = (
+            games.groupby(["opp_team_id", "SEASON"])["shift"]
+            .expanding(min_periods=5) #needs minimum of 5 games
+            .mean()
+            .reset_index(level=[0, 1], drop=True)
+        )
+
+    games = games.drop(columns=stats + ["shift"]) #keeps only the new averages and the columns to match on
+    opponent_averages_df = opponent_averages_df.merge(games, on=["opp_team_id", "SEASON", "GAME_DATE"], how="left")
+
+    for s in stats:
+        name = f"opp_allowed_{s}_avg"
+        league_avg = opponent_averages_df.groupby("GAME_DATE")[s].mean().shift(1).expanding(min_periods=1).mean() #league average using only earlier dates
+        opponent_averages_df[name] = opponent_averages_df[name].fillna(opponent_averages_df["GAME_DATE"].map(league_avg)) #used when there aren't 5 games yet
 
     return opponent_averages_df
 
