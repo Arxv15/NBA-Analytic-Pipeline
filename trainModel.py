@@ -101,3 +101,59 @@ def build(df):
 
     return opponent_averages_df, columns
 
+
+def add_line(df, stat):
+    line_df = df.dropna(subset=[f"{stat}_avg_last10"]).copy() #a player's first game ever has no past average so drop it
+    if stat in binary_stats:
+        line_df["LINE"] = 0.5 #DD and TD are yes or no, so above 0.5 means yes
+    else:
+        line_df["LINE"] = np.floor(line_df[f"{stat}_avg_last10"]) + 0.5 #rounds down then adds .5
+    return line_df
+
+
+def split_seasons(df):
+    test_season = df["SEASON"].max() - 1 #last full season
+    train_df = df[df["SEASON"] < test_season]
+    test_df = df[df["SEASON"] >= test_season]
+    return train_df, test_df
+
+
+def shift_lines(df, stat):
+    if stat in binary_stats:
+        return df
+    shifted_df = df.copy()
+    spread = max(1, round(shifted_df[stat].std() / 2)) #bigger stats like PTS move more than small ones like BLK
+    random = np.random.default_rng(42)
+    shifted_df["LINE"] += random.integers(-spread, spread + 1, len(shifted_df))
+    shifted_df["LINE"] = shifted_df["LINE"].clip(lower=0.5)
+    return shifted_df
+
+
+def train(df, columns, stat):
+    train_df = shift_lines(df, stat)
+    over = (train_df[stat] > train_df["LINE"]).astype(int) #1 if the player went over and 0 if under
+    model = XGBClassifier(n_estimators=200, max_depth=4, learning_rate=0.05, random_state=42)
+    #n_estimators builds 200 small trees that correct the mistakes of the trees before it
+    #max_depth at 4 keeps trees small so they don't memorize
+    #learning_rate at 0.05 keeps corrections small
+    model.fit(train_df[columns + ["LINE"]], over)
+    return model
+
+
+def evaluate(model, df, columns, stat):
+    over = (df[stat] > df["LINE"]).astype(int)
+    predictions = model.predict(df[columns + ["LINE"]])
+    accuracy = accuracy_score(over, predictions)
+    baseline = max(over.mean(), 1 - over.mean())
+    return accuracy, baseline
+
+
+if __name__ == "__main__":
+    data, columns = build(load())
+    for stat in ["PTS", "REB", "AST"]:
+        line_df = add_line(data, stat)
+        train_df, test_df = split_seasons(line_df)
+        model = train(train_df, columns, stat)
+        accuracy, baseline = evaluate(model, test_df, columns, stat)
+        print(f"{stat}: model {accuracy:.1%} | baseline {baseline:.1%} | tested on {len(test_df)} games")
+
