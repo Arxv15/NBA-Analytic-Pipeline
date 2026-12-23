@@ -2,6 +2,8 @@
 
 Predicts whether an NBA player will go over or under a betting line, using game logs from the NBA stats API and an XGBoost model.
 
+The trained models are served by a REST API in [nbaAPI](https://github.com/Arxv15/nbaAPI.git).
+
 ## Results
 
 Each season was tested with a model trained only on earlier seasons (points):
