@@ -132,7 +132,7 @@ def createPlayerTeamTable():
         """))
         connect.commit()
 
-def populateGameLogs():
+def populateGameLogs(current_only=False):
     active_players = dataCollection.players.get_active_players()
     teams_list = dataCollection.teams.get_teams()
     team_dict = {t['abbreviation']: t['id'] for t in teams_list} # dictionary where key is abbr and value is team_id for every team
@@ -149,6 +149,8 @@ def populateGameLogs():
         for player in active_players: #loops over every active player
             player_id = player['id']
             start_year = player_dict.get(player_id) or 2003 #gets the year they joined the league or just uses 2003 as default as that when Lebron joined
+            if current_only:
+                start_year = end_year #skips past seasons since they never change
 
             for year in range(start_year, end_year + 1): #second loop that goes through every year since the player joined the league until the current date
                 season_str = f"{year}-{str(year + 1)[2:]}"
