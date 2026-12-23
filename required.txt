@@ -1,0 +1,8 @@
+nba_api
+SQLAlchemy
+pandas
+numpy
+matplotlib
+xgboost
+scikit-learn
+pytest
