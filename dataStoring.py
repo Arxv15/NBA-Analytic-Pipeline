@@ -103,7 +103,11 @@ def populatePlayers():
     teams = dataCollection.teams.get_teams()
     with engine.connect() as connect:
         for _ in active_players:
-            result = dataCollection.getCurrentTeam(_['id'], teams)
+            try:
+                result = dataCollection.getCurrentTeam(_['id'], teams)
+            except Exception as e: #skip this player instead of losing the whole update
+                print(f"Error fetching {_['full_name']}: {e}")
+                continue
             if result is None:
                 team_id = None
                 from_year = None
